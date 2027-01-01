@@ -51,7 +51,47 @@ const TEXT_EXTS = new Set([
   '.ps1', '.bat', '.cmd', '.sql', '.gitignore', '.dockerfile'
 ]);
 
-const KIND_MAP: Record<string, string> = {
+const KIND_MAP_EN: Record<string, string> = {
+  '.pdf': 'PDF Document',
+  '.doc': 'Word Document',
+  '.docx': 'Word Document',
+  '.xls': 'Spreadsheet',
+  '.xlsx': 'Spreadsheet',
+  '.ppt': 'Presentation',
+  '.pptx': 'Presentation',
+  '.txt': 'Plain Text',
+  '.md': 'Markdown Document',
+  '.json': 'JSON File',
+  '.js': 'JavaScript File',
+  '.ts': 'TypeScript Source',
+  '.tsx': 'TypeScript Source',
+  '.jsx': 'JavaScript Source',
+  '.html': 'HTML Document',
+  '.css': 'CSS Stylesheet',
+  '.py': 'Python Script',
+  '.zip': 'ZIP Archive',
+  '.rar': 'RAR Archive',
+  '.7z': '7-Zip Archive',
+  '.tar': 'TAR Archive',
+  '.gz': 'Compressed Archive',
+  '.exe': 'Application',
+  '.msi': 'Installer Package',
+  '.lnk': 'Shortcut',
+  '.png': 'PNG Image',
+  '.jpg': 'JPEG Image',
+  '.jpeg': 'JPEG Image',
+  '.gif': 'GIF Image',
+  '.webp': 'WebP Image',
+  '.svg': 'SVG Image',
+  '.mp4': 'MPEG-4 Movie',
+  '.mov': 'QuickTime Movie',
+  '.mkv': 'Matroska Video',
+  '.mp3': 'MP3 Audio',
+  '.wav': 'WAV Audio',
+  '.flac': 'FLAC Audio'
+};
+
+const KIND_MAP_ES: Record<string, string> = {
   '.pdf': 'Documento PDF',
   '.doc': 'Documento de Word',
   '.docx': 'Documento de Word',
@@ -91,6 +131,23 @@ const KIND_MAP: Record<string, string> = {
   '.flac': 'Audio FLAC'
 };
 
+export type AppLocale = 'en' | 'es';
+let activeLocale: AppLocale = 'en';
+
+export function initSystemLocale(): AppLocale {
+  try {
+    const loc = (app.getLocale?.() || 'en').toLowerCase();
+    activeLocale = loc.startsWith('es') ? 'es' : 'en';
+  } catch {
+    activeLocale = 'en';
+  }
+  return activeLocale;
+}
+
+export function setLocale(lang: AppLocale): void {
+  activeLocale = lang === 'es' ? 'es' : 'en';
+}
+
 function getMetaPath(): string {
   return path.join(app.getPath('userData'), 'finder-meta.json');
 }
@@ -126,11 +183,13 @@ function normalizePathKey(p: string): string {
 }
 
 export function getKindLabel(name: string, isDirectory: boolean, ext: string): string {
-  if (isDirectory) return 'Carpeta';
+  const isEs = activeLocale === 'es';
+  if (isDirectory) return isEs ? 'Carpeta' : 'Folder';
   const lower = ext.toLowerCase();
-  if (KIND_MAP[lower]) return KIND_MAP[lower];
-  if (lower) return `Documento ${lower.slice(1).toUpperCase()}`;
-  return 'Documento';
+  const map = isEs ? KIND_MAP_ES : KIND_MAP_EN;
+  if (map[lower]) return map[lower];
+  if (lower) return isEs ? `Documento ${lower.slice(1).toUpperCase()}` : `${lower.slice(1).toUpperCase()} File`;
+  return isEs ? 'Documento' : 'Document';
 }
 
 function isHiddenName(name: string): boolean {
@@ -148,7 +207,7 @@ export function getSpecialFolders(): SpecialFolders {
     }
   };
   return {
-    computerName: os.hostname() || 'Este equipo',
+    computerName: os.hostname() || (activeLocale === 'es' ? 'Este equipo' : 'This PC'),
     home,
     desktop: safePath('desktop', 'Desktop'),
     documents: safePath('documents', 'Documents'),
@@ -204,7 +263,8 @@ export async function getDrives(): Promise<DriveInfo[]> {
         } catch {
           // Removable/empty drive
         }
-        const label = cachedDriveLabels[letter] || (letter === 'C' ? 'Windows' : 'Disco local');
+        const fallbackLabel = activeLocale === 'es' ? 'Disco local' : 'Local Disk';
+        const label = cachedDriveLabels[letter] || (letter === 'C' ? 'Windows' : fallbackLabel);
         return { letter, label, totalBytes, freeBytes };
       } catch {
         return null;
@@ -285,7 +345,7 @@ async function listRecents(showHidden: boolean, meta: MetadataStore): Promise<Di
   found.sort((a, b) => b.mtimeMs - a.mtimeMs);
   return {
     path: 'finder://recents',
-    title: 'Recientes',
+    title: activeLocale === 'es' ? 'Recientes' : 'Recents',
     entries: found.slice(0, 120),
     freeBytes: null
   };
@@ -303,29 +363,40 @@ async function listComputer(): Promise<DirectoryListing> {
     mtimeMs: Date.now(),
     birthtimeMs: Date.now(),
     extension: '',
-    kind: 'Volumen',
+    kind: activeLocale === 'es' ? 'Volumen' : 'Volume',
     isHidden: false,
     tags: [],
     driveInfo: d
   }));
   return {
     path: 'finder://computer',
-    title: os.hostname() || 'Este equipo',
+    title: os.hostname() || (activeLocale === 'es' ? 'Este equipo' : 'This PC'),
     entries,
     freeBytes: drives.reduce((acc, d) => acc + d.freeBytes, 0)
   };
 }
 
 async function listByTag(color: TagColor, meta: MetadataStore): Promise<DirectoryListing> {
-  const tagLabels: Record<TagColor, string> = {
-    red: 'Rojo',
-    orange: 'Naranja',
-    yellow: 'Amarillo',
-    green: 'Verde',
-    blue: 'Azul',
-    purple: 'Morado',
-    gray: 'Gris'
-  };
+  const tagLabels: Record<TagColor, string> =
+    activeLocale === 'es'
+      ? {
+          red: 'Rojo',
+          orange: 'Naranja',
+          yellow: 'Amarillo',
+          green: 'Verde',
+          blue: 'Azul',
+          purple: 'Morado',
+          gray: 'Gris'
+        }
+      : {
+          red: 'Red',
+          orange: 'Orange',
+          yellow: 'Yellow',
+          green: 'Green',
+          blue: 'Blue',
+          purple: 'Purple',
+          gray: 'Gray'
+        };
   const entries: FileEntry[] = [];
   for (const [keyPath, colors] of Object.entries(meta.tags)) {
     if (!colors.includes(color)) continue;
@@ -378,7 +449,12 @@ export async function listDirectory(dirPath: string, showHidden: boolean): Promi
       title: path.basename(normalized) || normalized,
       entries: [],
       freeBytes,
-      error: err instanceof Error ? err.message : 'No se puede acceder a la carpeta'
+      error:
+        err instanceof Error
+          ? err.message
+          : activeLocale === 'es'
+            ? 'No se puede acceder a la carpeta'
+            : 'Unable to access folder'
     };
   }
 }
@@ -446,11 +522,12 @@ async function uniqueDestinationPath(destDir: string, baseName: string, copySuff
   if (!(await exists(candidate))) return candidate;
 
   if (copySuffix) {
-    candidate = path.join(destDir, `${stem} copia${ext}`);
+    const word = activeLocale === 'es' ? 'copia' : 'copy';
+    candidate = path.join(destDir, `${stem} ${word}${ext}`);
     if (!(await exists(candidate))) return candidate;
     let i = 2;
-    while (await exists(path.join(destDir, `${stem} copia ${i}${ext}`))) i++;
-    return path.join(destDir, `${stem} copia ${i}${ext}`);
+    while (await exists(path.join(destDir, `${stem} ${word} ${i}${ext}`))) i++;
+    return path.join(destDir, `${stem} ${word} ${i}${ext}`);
   }
 
   let i = 2;
@@ -459,7 +536,8 @@ async function uniqueDestinationPath(destDir: string, baseName: string, copySuff
 }
 
 export async function createFolder(parentPath: string, name?: string): Promise<string> {
-  const base = (name || 'carpeta sin título').trim();
+  const defaultName = activeLocale === 'es' ? 'carpeta sin título' : 'untitled folder';
+  const base = (name || defaultName).trim();
   const target = await uniqueDestinationPath(parentPath, base, false);
   await fs.mkdir(target);
   return target;
@@ -468,7 +546,7 @@ export async function createFolder(parentPath: string, name?: string): Promise<s
 export async function renameItem(oldPath: string, newName: string): Promise<string> {
   const cleaned = newName.trim();
   if (!cleaned || /[<>:"/\\|?*]/.test(cleaned)) {
-    throw new Error('Nombre no válido para Windows.');
+    throw new Error(activeLocale === 'es' ? 'Nombre no válido para Windows.' : 'Invalid name for Windows.');
   }
   const newPath = path.join(path.dirname(oldPath), cleaned);
   if (normalizePathKey(oldPath) === normalizePathKey(newPath)) {
@@ -481,7 +559,11 @@ export async function renameItem(oldPath: string, newName: string): Promise<stri
     return newPath;
   }
   if (await exists(newPath)) {
-    throw new Error(`Ya existe un elemento llamado "${cleaned}".`);
+    throw new Error(
+      activeLocale === 'es'
+        ? `Ya existe un elemento llamado "${cleaned}".`
+        : `An item named "${cleaned}" already exists.`
+    );
   }
   await fs.rename(oldPath, newPath);
   const meta = await loadMeta();

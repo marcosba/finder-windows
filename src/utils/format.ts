@@ -1,20 +1,7 @@
 import type { FileEntry, SortDir, SortKey, SpecialFolders, TagColor } from '../types';
+import { getStrings, type Lang } from '../i18n';
 
-export interface TagDef {
-  color: TagColor;
-  label: string;
-  hex: string;
-}
-
-export const TAG_DEFS: TagDef[] = [
-  { color: 'red', label: 'Rojo', hex: '#FF3B30' },
-  { color: 'orange', label: 'Naranja', hex: '#FF9500' },
-  { color: 'yellow', label: 'Amarillo', hex: '#FFCC00' },
-  { color: 'green', label: 'Verde', hex: '#34C759' },
-  { color: 'blue', label: 'Azul', hex: '#007AFF' },
-  { color: 'purple', label: 'Morado', hex: '#AF52DE' },
-  { color: 'gray', label: 'Gris', hex: '#8E8E93' }
-];
+export const TAG_COLORS: TagColor[] = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'gray'];
 
 export const TAG_HEX: Record<TagColor, string> = {
   red: '#FF3B30',
@@ -26,30 +13,32 @@ export const TAG_HEX: Record<TagColor, string> = {
   gray: '#8E8E93'
 };
 
-export function formatBytes(bytes: number, isDir = false): string {
+export function formatBytes(bytes: number, isDir = false, lang: Lang = 'en'): string {
   if (isDir) return '--';
   if (bytes === 0) return '0 bytes';
   const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
-  const k = 1000; // macOS Finder uses decimal SI units
+  const k = 1000;
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), units.length - 1);
   if (i === 0) return `${bytes} bytes`;
   const val = bytes / Math.pow(k, i);
   const formatted = val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val.toFixed(2);
-  return `${formatted.replace('.', ',')} ${units[i]}`;
+  return `${lang === 'es' ? formatted.replace('.', ',') : formatted} ${units[i]}`;
 }
 
-export function formatDate(ms: number): string {
+export function formatDate(ms: number, lang: Lang = 'en'): string {
   if (!ms) return '--';
   const d = new Date(ms);
   const now = new Date();
-  const timeStr = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const t = getStrings(lang);
+  const timeStr = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const startOfYesterday = startOfToday - 86400000;
 
-  if (ms >= startOfToday) return `Hoy, ${timeStr}`;
-  if (ms >= startOfYesterday) return `Ayer, ${timeStr}`;
+  if (ms >= startOfToday) return `${t.today}, ${timeStr}`;
+  if (ms >= startOfYesterday) return `${t.yesterday}, ${timeStr}`;
 
-  const dateStr = d.toLocaleDateString('es-ES', {
+  const dateStr = d.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric'
@@ -61,23 +50,25 @@ export function sortEntries(
   entries: FileEntry[],
   sortBy: SortKey,
   sortDir: SortDir,
-  foldersFirst: boolean
+  foldersFirst: boolean,
+  lang: Lang = 'en'
 ): FileEntry[] {
   const dir = sortDir === 'asc' ? 1 : -1;
+  const locale = lang === 'es' ? 'es' : 'en';
   return [...entries].sort((a, b) => {
     if (foldersFirst && a.isDirectory !== b.isDirectory) {
       return a.isDirectory ? -1 : 1;
     }
     let cmp = 0;
     if (sortBy === 'name') {
-      cmp = a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
+      cmp = a.name.localeCompare(b.name, locale, { numeric: true, sensitivity: 'base' });
     } else if (sortBy === 'mtime') {
       cmp = a.mtimeMs - b.mtimeMs;
     } else if (sortBy === 'size') {
       cmp = a.size - b.size;
     } else if (sortBy === 'kind') {
-      cmp = a.kind.localeCompare(b.kind, 'es', { sensitivity: 'base' });
-      if (cmp === 0) cmp = a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
+      cmp = a.kind.localeCompare(b.kind, locale, { sensitivity: 'base' });
+      if (cmp === 0) cmp = a.name.localeCompare(b.name, locale, { numeric: true, sensitivity: 'base' });
     }
     return cmp * dir;
   });
@@ -89,17 +80,22 @@ export interface BreadcrumbItem {
   kind: 'drive' | 'folder' | 'virtual';
 }
 
-export function getBreadcrumbs(currentPath: string, sf: SpecialFolders | null): BreadcrumbItem[] {
+export function getBreadcrumbs(
+  currentPath: string,
+  sf: SpecialFolders | null,
+  lang: Lang = 'en'
+): BreadcrumbItem[] {
+  const t = getStrings(lang);
   if (currentPath === 'finder://recents') {
-    return [{ label: 'Recientes', path: currentPath, kind: 'virtual' }];
+    return [{ label: t.recents, path: currentPath, kind: 'virtual' }];
   }
   if (currentPath === 'finder://computer') {
-    return [{ label: sf?.computerName || 'Este equipo', path: currentPath, kind: 'virtual' }];
+    return [{ label: sf?.computerName || t.thisComputer, path: currentPath, kind: 'virtual' }];
   }
   if (currentPath.startsWith('finder://tag/')) {
-    const color = currentPath.slice('finder://tag/'.length);
-    const found = TAG_DEFS.find((t) => t.color === color);
-    return [{ label: `Etiqueta: ${found?.label || color}`, path: currentPath, kind: 'virtual' }];
+    const color = currentPath.slice('finder://tag/'.length) as TagColor;
+    const label = t.tagNames[color] || color;
+    return [{ label: `${t.tagPrefix}: ${label}`, path: currentPath, kind: 'virtual' }];
   }
 
   const normalized = currentPath.replace(/\//g, '\\');

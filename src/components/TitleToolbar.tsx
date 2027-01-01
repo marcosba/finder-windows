@@ -19,7 +19,7 @@ import {
   Sun,
   X
 } from 'lucide-react';
-import { useFinderStore } from '../store/useFinderStore';
+import { useFinderStore, useT } from '../store/useFinderStore';
 import type { SortKey, ViewMode } from '../types';
 
 interface TitleToolbarProps {
@@ -27,6 +27,7 @@ interface TitleToolbarProps {
 }
 
 export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) => {
+  const t = useT();
   const tabs = useFinderStore((s) => s.tabs);
   const activeTabId = useFinderStore((s) => s.activeTabId);
   const activeTab = useFinderStore((s) => s.getActiveTab());
@@ -39,6 +40,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
   const showStatusBar = useFinderStore((s) => s.showStatusBar);
   const showSidebar = useFinderStore((s) => s.showSidebar);
   const theme = useFinderStore((s) => s.theme);
+  const language = useFinderStore((s) => s.language);
 
   const goBack = useFinderStore((s) => s.goBack);
   const goForward = useFinderStore((s) => s.goForward);
@@ -57,6 +59,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
   const toggleStatusBar = useFinderStore((s) => s.toggleStatusBar);
   const toggleSidebar = useFinderStore((s) => s.toggleSidebar);
   const toggleTheme = useFinderStore((s) => s.toggleTheme);
+  const setLanguage = useFinderStore((s) => s.setLanguage);
 
   const [openMenu, setOpenMenu] = useState<'sort' | 'action' | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -75,17 +78,17 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
   const canForward = activeTab.historyIndex < activeTab.history.length - 1;
 
   const viewItems: Array<{ mode: ViewMode; label: string; icon: React.ReactNode }> = [
-    { mode: 'icons', label: 'Iconos (Ctrl+1)', icon: <LayoutGrid size={15} /> },
-    { mode: 'list', label: 'Lista (Ctrl+2)', icon: <List size={15} /> },
-    { mode: 'columns', label: 'Columnas (Ctrl+3)', icon: <Columns3 size={15} /> },
-    { mode: 'gallery', label: 'Galería (Ctrl+4)', icon: <GalleryHorizontalEnd size={15} /> }
+    { mode: 'icons', label: t.viewIcons, icon: <LayoutGrid size={15} /> },
+    { mode: 'list', label: t.viewList, icon: <List size={15} /> },
+    { mode: 'columns', label: t.viewColumns, icon: <Columns3 size={15} /> },
+    { mode: 'gallery', label: t.viewGallery, icon: <GalleryHorizontalEnd size={15} /> }
   ];
 
   const sortOptions: Array<{ key: SortKey; label: string }> = [
-    { key: 'name', label: 'Nombre' },
-    { key: 'kind', label: 'Clase' },
-    { key: 'mtime', label: 'Fecha de modificación' },
-    { key: 'size', label: 'Tamaño' }
+    { key: 'name', label: t.sortName },
+    { key: 'kind', label: t.sortKind },
+    { key: 'mtime', label: t.sortModified },
+    { key: 'size', label: t.sortSize }
   ];
 
   return (
@@ -97,21 +100,21 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
               <div className="traffic-lights" style={{ marginRight: 6 }}>
                 <button
                   className="traffic-btn traffic-close"
-                  title="Cerrar"
+                  title={t.close}
                   onClick={() => window.finder.windowControl('close')}
                 >
                   <X />
                 </button>
                 <button
                   className="traffic-btn traffic-min"
-                  title="Minimizar"
+                  title={t.minimize}
                   onClick={() => window.finder.windowControl('minimize')}
                 >
                   <Minus />
                 </button>
                 <button
                   className="traffic-btn traffic-max"
-                  title="Maximizar"
+                  title={t.maximize}
                   onClick={() => window.finder.windowControl('maximize')}
                 >
                   <Plus />
@@ -119,7 +122,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
               </div>
               <button
                 className="toolbar-btn"
-                title="Mostrar barra lateral"
+                title={t.showSidebar}
                 onClick={toggleSidebar}
               >
                 <PanelLeft size={16} />
@@ -131,7 +134,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
               className="toolbar-btn"
               disabled={!canBack}
               onClick={goBack}
-              title="Atrás (Alt+←)"
+              title={t.back}
             >
               <ChevronLeft size={18} />
             </button>
@@ -139,7 +142,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
               className="toolbar-btn"
               disabled={!canForward}
               onClick={goForward}
-              title="Adelante (Alt+→)"
+              title={t.forward}
             >
               <ChevronRight size={18} />
             </button>
@@ -150,7 +153,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
         </div>
 
         <div className="toolbar-center">
-          <div className="segmented-control" role="tablist" aria-label="Vista">
+          <div className="segmented-control" role="tablist" aria-label={t.viewLabel}>
             {viewItems.map((item) => (
               <button
                 key={item.mode}
@@ -168,14 +171,14 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
           <div className="popover-anchor">
             <button
               className={`toolbar-btn${openMenu === 'sort' ? ' active' : ''}`}
-              title="Ordenar por"
+              title={t.sortBy}
               onClick={() => setOpenMenu((m) => (m === 'sort' ? null : 'sort'))}
             >
               <ArrowUpDown size={15} />
             </button>
             {openMenu === 'sort' && (
               <div className="finder-popover">
-                <div className="popover-header">Ordenar por</div>
+                <div className="popover-header">{t.sortBy}</div>
                 {sortOptions.map((opt) => (
                   <button
                     key={opt.key}
@@ -202,7 +205,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     setOpenMenu(null);
                   }}
                 >
-                  <span>Carpetas primero</span>
+                  <span>{t.foldersFirst}</span>
                   {foldersFirst && <Check size={13} />}
                 </button>
               </div>
@@ -212,7 +215,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
           <div className="popover-anchor">
             <button
               className={`toolbar-btn${openMenu === 'action' ? ' active' : ''}`}
-              title="Acciones"
+              title={t.actions}
               onClick={() => setOpenMenu((m) => (m === 'action' ? null : 'action'))}
             >
               <MoreHorizontal size={16} />
@@ -227,7 +230,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     createNewFolder();
                   }}
                 >
-                  <span>Nueva carpeta</span>
+                  <span>{t.newFolder}</span>
                   <FolderPlus size={13} />
                 </button>
                 <button
@@ -237,7 +240,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     newTab();
                   }}
                 >
-                  <span>Nueva pestaña</span>
+                  <span>{t.newTab}</span>
                   <Plus size={13} />
                 </button>
                 <button
@@ -248,7 +251,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     openQuickLook();
                   }}
                 >
-                  <span>Vista rápida</span>
+                  <span>{t.quickLook}</span>
                   <Eye size={13} />
                 </button>
                 <button
@@ -258,7 +261,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     openInfo();
                   }}
                 >
-                  <span>Obtener información</span>
+                  <span>{t.getInfo}</span>
                   <span style={{ fontSize: 11, opacity: 0.65 }}>Ctrl+I</span>
                 </button>
                 <div className="popover-sep" />
@@ -269,7 +272,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     toggleSidebar();
                   }}
                 >
-                  <span>Barra lateral</span>
+                  <span>{t.sidebar}</span>
                   {showSidebar && <Check size={13} />}
                 </button>
                 <button
@@ -279,7 +282,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     togglePathBar();
                   }}
                 >
-                  <span>Barra de ruta</span>
+                  <span>{t.pathBar}</span>
                   {showPathBar && <Check size={13} />}
                 </button>
                 <button
@@ -289,7 +292,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     toggleStatusBar();
                   }}
                 >
-                  <span>Barra de estado</span>
+                  <span>{t.statusBar}</span>
                   {showStatusBar && <Check size={13} />}
                 </button>
                 <button
@@ -299,7 +302,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     toggleHidden();
                   }}
                 >
-                  <span>Archivos ocultos</span>
+                  <span>{t.hiddenFiles}</span>
                   {showHidden && <Check size={13} />}
                 </button>
                 <div className="popover-sep" />
@@ -310,8 +313,40 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
                     toggleTheme();
                   }}
                 >
-                  <span>Aspecto {theme === 'light' ? 'oscuro' : 'claro'}</span>
+                  <span>{theme === 'light' ? t.darkAppearance : t.lightAppearance}</span>
                   {theme === 'light' ? <Moon size={13} /> : <Sun size={13} />}
+                </button>
+                <div className="popover-sep" />
+                <div className="popover-header">{t.language}</div>
+                <button
+                  className="popover-item"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setLanguage('auto');
+                  }}
+                >
+                  <span>{t.langAuto}</span>
+                  {language === 'auto' && <Check size={13} />}
+                </button>
+                <button
+                  className="popover-item"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setLanguage('en');
+                  }}
+                >
+                  <span>English</span>
+                  {language === 'en' && <Check size={13} />}
+                </button>
+                <button
+                  className="popover-item"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setLanguage('es');
+                  }}
+                >
+                  <span>Español</span>
+                  {language === 'es' && <Check size={13} />}
                 </button>
               </div>
             )}
@@ -322,7 +357,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Buscar"
+              placeholder={t.searchPlaceholder}
               value={activeTab.searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -330,7 +365,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
               <button
                 className="toolbar-search-clear"
                 onClick={() => setSearchQuery('')}
-                title="Borrar búsqueda"
+                title={t.clearSearch}
               >
                 <X size={9} />
               </button>
@@ -350,7 +385,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
             >
               <button
                 className="finder-tab-close"
-                title="Cerrar pestaña"
+                title={t.closeTab}
                 onClick={(e) => {
                   e.stopPropagation();
                   closeTab(tab.id);
@@ -361,7 +396,7 @@ export const TitleToolbar: React.FC<TitleToolbarProps> = ({ searchInputRef }) =>
               <span className="finder-tab-title">{tab.title}</span>
             </div>
           ))}
-          <button className="finder-tab-add" title="Nueva pestaña (Ctrl+T)" onClick={() => newTab()}>
+          <button className="finder-tab-add" title={`${t.newTab} (Ctrl+T)`} onClick={() => newTab()}>
             <Plus size={14} />
           </button>
         </div>

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react';
 import type { PreviewData } from '../types';
-import { useFinderStore, useVisibleEntries } from '../store/useFinderStore';
+import { useFinderStore, useT, useVisibleEntries } from '../store/useFinderStore';
 import { formatBytes, formatDate } from '../utils/format';
 import { FileIcon } from './FileIcon';
 
 export const QuickLookModal: React.FC = () => {
+  const t = useT();
+  const lang = useFinderStore((s) => s.resolvedLang);
   const quickLookPath = useFinderStore((s) => s.quickLookPath);
   const openQuickLook = useFinderStore((s) => s.openQuickLook);
   const visibleEntries = useVisibleEntries();
@@ -72,14 +74,14 @@ export const QuickLookModal: React.FC = () => {
       <div className="quicklook-window" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button className="toolbar-btn" onClick={() => openQuickLook(null)} title="Cerrar (Esc)">
+            <button className="toolbar-btn" onClick={() => openQuickLook(null)} title={`${t.close} (Esc)`}>
               <X size={15} />
             </button>
             <button
               className="toolbar-btn"
               disabled={currentIdx <= 0}
               onClick={() => step(-1)}
-              title="Anterior"
+              title={t.previous}
             >
               <ChevronLeft size={16} />
             </button>
@@ -87,13 +89,13 @@ export const QuickLookModal: React.FC = () => {
               className="toolbar-btn"
               disabled={currentIdx < 0 || currentIdx >= visibleEntries.length - 1}
               onClick={() => step(1)}
-              title="Siguiente"
+              title={t.next}
             >
               <ChevronRight size={16} />
             </button>
           </div>
 
-          <span className="modal-title">{data?.entry.name || 'Vista rápida'}</span>
+          <span className="modal-title">{data?.entry.name || t.quickLook}</span>
 
           <button
             className="toolbar-btn"
@@ -103,16 +105,16 @@ export const QuickLookModal: React.FC = () => {
               openQuickLook(null);
               openEntry(data.entry);
             }}
-            title="Abrir"
+            title={t.open}
           >
             <ExternalLink size={14} />
-            <span style={{ fontSize: 12 }}>Abrir</span>
+            <span style={{ fontSize: 12 }}>{t.open}</span>
           </button>
         </div>
 
         <div className="quicklook-body">
           {loading || !data ? (
-            <span style={{ color: 'var(--text-tertiary)' }}>Cargando vista previa…</span>
+            <span style={{ color: 'var(--text-tertiary)' }}>{t.loadingPreview}</span>
           ) : data.type === 'image' && data.fileUrl ? (
             <img
               src={data.fileUrl}
@@ -143,7 +145,7 @@ export const QuickLookModal: React.FC = () => {
               <pre className="quicklook-text">{data.textContent}</pre>
               {data.truncated && (
                 <div style={{ fontSize: 11, color: 'var(--text-tertiary)', textAlign: 'center' }}>
-                  Mostrando los primeros 128 KB del archivo.
+                  {t.previewTruncated}
                 </div>
               )}
             </div>
@@ -153,11 +155,11 @@ export const QuickLookModal: React.FC = () => {
               <div style={{ fontWeight: 600, fontSize: 16 }}>{data.entry.name}</div>
               <div style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
                 {data.type === 'folder'
-                  ? `Carpeta — ${data.folderItemCount ?? 0} elementos`
-                  : `${data.entry.kind} — ${formatBytes(data.entry.size)}`}
+                  ? `${data.entry.kind} — ${t.folderItems(data.folderItemCount ?? 0)}`
+                  : `${data.entry.kind} — ${formatBytes(data.entry.size, false, lang)}`}
               </div>
               <div style={{ color: 'var(--text-tertiary)', fontSize: 12 }}>
-                Modificado: {formatDate(data.entry.mtimeMs)}
+                {t.modified}: {formatDate(data.entry.mtimeMs, lang)}
               </div>
             </div>
           )}

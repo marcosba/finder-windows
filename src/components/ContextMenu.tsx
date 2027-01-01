@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useFinderStore, useVisibleEntries } from '../store/useFinderStore';
-import { TAG_DEFS, normalizeKey } from '../utils/format';
+import { useFinderStore, useT, useVisibleEntries } from '../store/useFinderStore';
+import { TAG_COLORS, TAG_HEX, normalizeKey } from '../utils/format';
 
 export const ContextMenu: React.FC = () => {
+  const t = useT();
   const menu = useFinderStore((s) => s.contextMenu);
   const closeContextMenu = useFinderStore((s) => s.closeContextMenu);
   const activeTab = useFinderStore((s) => s.getActiveTab());
@@ -78,7 +79,7 @@ export const ContextMenu: React.FC = () => {
           disabled={isVirtual}
           onClick={() => run(() => createNewFolder())}
         >
-          <span>Nueva carpeta</span>
+          <span>{t.newFolder}</span>
           <span className="context-shortcut">Ctrl+Shift+N</span>
         </button>
         <button
@@ -87,14 +88,14 @@ export const ContextMenu: React.FC = () => {
           onClick={() => run(() => pasteHere())}
         >
           <span>
-            {clipboard?.mode === 'cut' ? 'Mover aquí' : 'Pegar'}
+            {clipboard?.mode === 'cut' ? t.moveHere : t.paste}
             {clipboard?.paths.length ? ` (${clipboard.paths.length})` : ''}
           </span>
           <span className="context-shortcut">Ctrl+V</span>
         </button>
         <div className="popover-sep" />
         <button className="context-item" disabled={isVirtual} onClick={() => run(() => openInfo(activeTab.path))}>
-          <span>Obtener información</span>
+          <span>{t.getInfo}</span>
           <span className="context-shortcut">Ctrl+I</span>
         </button>
         <button
@@ -102,11 +103,11 @@ export const ContextMenu: React.FC = () => {
           disabled={isVirtual}
           onClick={() => run(() => window.finder.openInTerminal(activeTab.path))}
         >
-          <span>Abrir en terminal</span>
+          <span>{t.openInTerminal}</span>
         </button>
         <div className="popover-sep" />
         <button className="context-item" onClick={() => run(() => toggleHidden())}>
-          <span>{showHidden ? 'Ocultar archivos ocultos' : 'Mostrar archivos ocultos'}</span>
+          <span>{showHidden ? t.hideHiddenFiles : t.showHiddenFiles}</span>
           <span className="context-shortcut">Ctrl+Shift+.</span>
         </button>
       </div>
@@ -126,38 +127,38 @@ export const ContextMenu: React.FC = () => {
           })
         }
       >
-        <span>Abrir</span>
+        <span>{t.open}</span>
         <span className="context-shortcut">Enter</span>
       </button>
 
       {isSingleFolder && firstEntry && (
         <button className="context-item" onClick={() => run(() => newTab(firstEntry.path))}>
-          <span>Abrir en nueva pestaña</span>
+          <span>{t.openInNewTab}</span>
         </button>
       )}
 
       <button className="context-item" onClick={() => run(() => openQuickLook(targets[0]))}>
-        <span>Vista rápida</span>
-        <span className="context-shortcut">Espacio</span>
+        <span>{t.quickLook}</span>
+        <span className="context-shortcut">{t.keySpace}</span>
       </button>
 
       <div className="popover-sep" />
 
       <button className="context-item" onClick={() => run(() => openInfo(targets[0]))}>
-        <span>Obtener información</span>
+        <span>{t.getInfo}</span>
         <span className="context-shortcut">Ctrl+I</span>
       </button>
 
       {targets.length === 1 && !firstEntry?.driveInfo && (
         <button className="context-item" onClick={() => run(() => startRename(targets[0]))}>
-          <span>Renombrar</span>
+          <span>{t.rename}</span>
           <span className="context-shortcut">F2</span>
         </button>
       )}
 
       {!firstEntry?.driveInfo && (
         <button className="context-item" onClick={() => run(() => duplicateSelection(targets))}>
-          <span>Duplicar</span>
+          <span>{t.duplicate}</span>
           <span className="context-shortcut">Ctrl+D</span>
         </button>
       )}
@@ -165,18 +166,18 @@ export const ContextMenu: React.FC = () => {
       <div className="popover-sep" />
 
       <button className="context-item" onClick={() => run(() => copySelection(targets))}>
-        <span>Copiar</span>
+        <span>{t.copy}</span>
         <span className="context-shortcut">Ctrl+C</span>
       </button>
       {!firstEntry?.driveInfo && (
         <button className="context-item" onClick={() => run(() => cutSelection(targets))}>
-          <span>Cortar</span>
+          <span>{t.cut}</span>
           <span className="context-shortcut">Ctrl+X</span>
         </button>
       )}
       {isSingleFolder && firstEntry && clipboard?.paths.length ? (
         <button className="context-item" onClick={() => run(() => pasteHere(firstEntry.path))}>
-          <span>Pegar dentro</span>
+          <span>{t.pasteInside}</span>
         </button>
       ) : null}
 
@@ -188,13 +189,13 @@ export const ContextMenu: React.FC = () => {
             className="context-item"
             onClick={() => run(() => togglePinnedFavorite(firstEntry.path))}
           >
-            <span>{isPinned ? 'Quitar de Favoritos' : 'Añadir a Favoritos'}</span>
+            <span>{isPinned ? t.removeFromFavorites : t.addToFavorites}</span>
           </button>
           <button
             className="context-item"
             onClick={() => run(() => window.finder.openInTerminal(firstEntry.path))}
           >
-            <span>Abrir en terminal</span>
+            <span>{t.openInTerminal}</span>
           </button>
         </>
       )}
@@ -203,21 +204,21 @@ export const ContextMenu: React.FC = () => {
         className="context-item"
         onClick={() => run(() => window.finder.showInExplorer(targets[0]))}
       >
-        <span>Mostrar en Explorador</span>
+        <span>{t.showInExplorer}</span>
       </button>
 
       {!firstEntry?.driveInfo && (
         <>
           <div className="popover-sep" />
-          <div className="popover-header">Etiquetas</div>
+          <div className="popover-header">{t.tags}</div>
           <div className="context-tags-row">
-            {TAG_DEFS.map((t) => (
+            {TAG_COLORS.map((color) => (
               <button
-                key={t.color}
-                className={`context-tag-btn${activeTags.has(t.color) ? ' active' : ''}`}
-                style={{ background: t.hex }}
-                title={t.label}
-                onClick={() => run(() => toggleTag(targets, t.color))}
+                key={color}
+                className={`context-tag-btn${activeTags.has(color) ? ' active' : ''}`}
+                style={{ background: TAG_HEX[color] }}
+                title={t.tagNames[color]}
+                onClick={() => run(() => toggleTag(targets, color))}
               />
             ))}
           </div>
@@ -227,8 +228,8 @@ export const ContextMenu: React.FC = () => {
             className="context-item danger"
             onClick={() => run(() => trashSelection(targets))}
           >
-            <span>Trasladar a la papelera</span>
-            <span className="context-shortcut">Supr</span>
+            <span>{t.moveToTrash}</span>
+            <span className="context-shortcut">{t.keyDelete}</span>
           </button>
         </>
       )}

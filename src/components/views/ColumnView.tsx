@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { FileEntry, PreviewData } from '../../types';
-import { useFinderStore } from '../../store/useFinderStore';
+import { useFinderStore, useT } from '../../store/useFinderStore';
 import { TAG_HEX, formatBytes, formatDate, sortEntries } from '../../utils/format';
 import { FileIcon } from '../FileIcon';
 
@@ -16,6 +16,8 @@ interface MillerColumn {
 }
 
 export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
+  const t = useT();
+  const lang = useFinderStore((s) => s.resolvedLang);
   const activeTab = useFinderStore((s) => s.getActiveTab());
   const sortBy = useFinderStore((s) => s.sortBy);
   const sortDir = useFinderStore((s) => s.sortDir);
@@ -74,7 +76,7 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
       setPreviewEntry(null);
       setColumns(trimmed);
       const listing = await window.finder.listDirectory(entry.path, showHidden);
-      const sorted = sortEntries(listing.entries, sortBy, sortDir, foldersFirst);
+      const sorted = sortEntries(listing.entries, sortBy, sortDir, foldersFirst, lang);
       setColumns([...trimmed, { dirPath: entry.path, entries: sorted, selectedPath: null }]);
     } else {
       setColumns(trimmed);
@@ -138,7 +140,7 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
           })}
           {col.entries.length === 0 && (
             <div style={{ padding: 16, color: 'var(--text-tertiary)', fontSize: 12, textAlign: 'center' }}>
-              Carpeta vacía
+              {t.emptyFolder}
             </div>
           )}
         </div>
@@ -155,21 +157,21 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
           <div style={{ textAlign: 'center', maxWidth: '100%' }}>
             <div style={{ fontWeight: 600, fontSize: 14, wordBreak: 'break-word' }}>{previewEntry.name}</div>
             <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 2 }}>
-              {previewEntry.kind} — {formatBytes(previewEntry.size, previewEntry.isDirectory)}
+              {previewEntry.kind} — {formatBytes(previewEntry.size, previewEntry.isDirectory, lang)}
             </div>
           </div>
 
           <div className="inspector-meta">
             <div className="inspector-row">
-              <span className="inspector-key">Modificado</span>
-              <span className="inspector-val">{formatDate(previewEntry.mtimeMs)}</span>
+              <span className="inspector-key">{t.modified}</span>
+              <span className="inspector-val">{formatDate(previewEntry.mtimeMs, lang)}</span>
             </div>
             <div className="inspector-row">
-              <span className="inspector-key">Creado</span>
-              <span className="inspector-val">{formatDate(previewEntry.birthtimeMs)}</span>
+              <span className="inspector-key">{t.created}</span>
+              <span className="inspector-val">{formatDate(previewEntry.birthtimeMs, lang)}</span>
             </div>
             <div className="inspector-row">
-              <span className="inspector-key">Ubicación</span>
+              <span className="inspector-key">{t.where}</span>
               <span className="inspector-val" title={previewEntry.parentPath}>
                 {previewEntry.parentPath}
               </span>
@@ -178,10 +180,10 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
 
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="primary-pill-btn" onClick={() => openEntry(previewEntry)}>
-              Abrir
+              {t.open}
             </button>
             <button className="toolbar-btn" style={{ border: '1px solid var(--border-strong)' }} onClick={() => openQuickLook(previewEntry.path)}>
-              Vista rápida
+              {t.quickLook}
             </button>
           </div>
         </div>

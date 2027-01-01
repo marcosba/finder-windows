@@ -7,9 +7,10 @@ import { MacDriveSvg, MacFolderSvg } from './FileIcon';
 export const PathBar: React.FC = () => {
   const activeTab = useFinderStore((s) => s.getActiveTab());
   const specialFolders = useFinderStore((s) => s.specialFolders);
+  const lang = useFinderStore((s) => s.resolvedLang);
   const navigate = useFinderStore((s) => s.navigate);
 
-  const crumbs = getBreadcrumbs(activeTab.path, specialFolders);
+  const crumbs = getBreadcrumbs(activeTab.path, specialFolders, lang);
 
   return (
     <div className="finder-pathbar">

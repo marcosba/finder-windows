@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import type { FileEntry, SortKey } from '../../types';
-import { useFinderStore } from '../../store/useFinderStore';
+import { useFinderStore, useT } from '../../store/useFinderStore';
 import { TAG_HEX, formatBytes, formatDate, sortEntries } from '../../utils/format';
 import { FileIcon } from '../FileIcon';
 import { InlineRename } from '../InlineRename';
@@ -16,6 +16,8 @@ interface FlatRow {
 }
 
 export const ListView: React.FC<ListViewProps> = ({ entries }) => {
+  const t = useT();
+  const lang = useFinderStore((s) => s.resolvedLang);
   const activeTab = useFinderStore((s) => s.getActiveTab());
   const sortBy = useFinderStore((s) => s.sortBy);
   const sortDir = useFinderStore((s) => s.sortDir);
@@ -58,7 +60,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
     for (const entry of list) {
       rows.push({ entry, depth });
       if (entry.isDirectory && expanded[entry.path]) {
-        const kids = sortEntries(expanded[entry.path], sortBy, sortDir, foldersFirst);
+        const kids = sortEntries(expanded[entry.path], sortBy, sortDir, foldersFirst, lang);
         pushRows(kids, depth + 1);
       }
     }
@@ -98,19 +100,19 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
     <div className="list-view">
       <div className="list-header">
         <div className="list-header-cell" onClick={() => setSort('name')}>
-          <span>Nombre</span>
+          <span>{t.colName}</span>
           {renderSortIcon('name')}
         </div>
         <div className="list-header-cell" onClick={() => setSort('mtime')}>
-          <span>Fecha de modificación</span>
+          <span>{t.colModified}</span>
           {renderSortIcon('mtime')}
         </div>
         <div className="list-header-cell right" onClick={() => setSort('size')}>
-          <span>Tamaño</span>
+          <span>{t.colSize}</span>
           {renderSortIcon('size')}
         </div>
         <div className="list-header-cell" onClick={() => setSort('kind')}>
-          <span>Clase</span>
+          <span>{t.colKind}</span>
           {renderSortIcon('kind')}
         </div>
       </div>
@@ -198,8 +200,8 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                 )}
               </div>
 
-              <div className="list-cell-muted">{formatDate(entry.mtimeMs)}</div>
-              <div className="list-cell-muted right">{formatBytes(entry.size, entry.isDirectory)}</div>
+              <div className="list-cell-muted">{formatDate(entry.mtimeMs, lang)}</div>
+              <div className="list-cell-muted right">{formatBytes(entry.size, entry.isDirectory, lang)}</div>
               <div className="list-cell-muted">{entry.kind}</div>
             </div>
           );

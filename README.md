@@ -1,57 +1,58 @@
-# Finder para Windows
+# Finder for Windows
 
-Explorador de archivos para Windows diseñado para replicar visual y funcionalmente a **Finder de macOS**, construido con **Electron, React, TypeScript y Vite**.
+A native-feeling Windows file explorer designed to faithfully replicate **macOS Finder** visually and functionally, built with **Electron, React, TypeScript, and Vite**.
 
-![Finder para Windows](docs/screenshot.png)
+![Finder for Windows](docs/screenshot.png)
 
-## Características
+## Features
 
-- **Interfaz fiel a macOS Finder**: barra lateral translúcida (efecto Acrylic de Windows 11), controles de ventana semáforo, barra de herramientas segmentada, pestañas (`Ctrl+T` / `Ctrl+W`), barra de ruta interactiva, barra de estado con espacio disponible y soporte de tema **Claro / Oscuro**.
-- **4 vistas completas**:
-  - **Iconos (`Ctrl+1`)**: cuadrícula redimensionable, miniaturas nativas y selección por arrastre (marquee).
-  - **Lista (`Ctrl+2`)**: columnas ordenables, filas alternadas y triángulos desplegables para explorar subcarpetas inline.
-  - **Columnas Miller (`Ctrl+3`)**: navegación horizontal multinivel con panel inspector de vista previa.
-  - **Galería (`Ctrl+4`)**: visor principal, tira de miniaturas y panel de metadatos.
-- **Vista rápida / Quick Look (`Espacio`)**: previsualización instantánea de imágenes, texto/código, PDF, audio, video y carpetas, navegable con flechas.
-- **Integración nativa con Windows**:
-  - Unidades locales (`C:\`, etc.) y carpetas especiales del usuario mapeadas a Favoritos + vista `Recientes`.
-  - Crear carpeta, renombrado inline (`F2`), copiar/cortar/pegar/duplicar, mover por Drag & Drop, Papelera de Windows (`shell.trashItem`), abrir con apps del sistema, abrir en terminal y actualización en tiempo real (`fs.watch`).
-  - Etiquetas de colores estilo macOS y favoritos fijados persistidos localmente.
-  - Búsqueda en vivo (`Ctrl+F`) y panel **Obtener información (`Ctrl+I`)**.
+- **Faithful macOS Finder UI**: translucent sidebar (Windows 11 Acrylic backdrop), macOS traffic-light window controls, segmented view toolbar, tabs (`Ctrl+T` / `Ctrl+W`), interactive Path Bar, Status Bar with available disk space, and **Light / Dark** themes.
+- **4 complete Finder views**:
+  - **Icons (`Ctrl+1`)**: resizable grid, native thumbnails, and rubber-band marquee selection.
+  - **List (`Ctrl+2`)**: sortable columns, alternating row stripes, and expandable folder disclosure triangles.
+  - **Columns (`Ctrl+3`)**: horizontal Miller Columns navigation with a live Inspector preview pane.
+  - **Gallery (`Ctrl+4`)**: large centered preview stage, bottom thumbnail filmstrip, and right metadata inspector.
+- **Quick Look (`Space`)**: instant preview for images, text/code, PDFs, audio, video, and folders, navigable with arrow keys.
+- **Native Windows integration**:
+  - Local drives (`C:\`, etc.) and Windows user folders mapped to Favorites + `Recents` and `This PC` views.
+  - Real filesystem actions: create folder, inline rename (`F2`), copy/cut/paste/duplicate, drag & drop move, native Windows Recycle Bin (`shell.trashItem`), open with default apps, open in terminal, and real-time `fs.watch` updates.
+  - macOS-style color Tags and pinned Favorites persisted locally.
+  - Live search (`Ctrl+F`), **Get Info (`Ctrl+I`)**, and automatic system language detection (defaults to **English**, with built-in **English / Spanish** switching).
 
-## Atajos de teclado
+## Keyboard Shortcuts
 
-| Atajo | Acción |
+| Shortcut | Action |
 | --- | --- |
-| `Ctrl+1` / `2` / `3` / `4` | Cambiar vista (Iconos / Lista / Columnas / Galería) |
-| `Espacio` | Vista rápida (Quick Look) |
-| `Ctrl+I` | Obtener información |
-| `Ctrl+T` / `Ctrl+W` | Nueva pestaña / Cerrar pestaña |
-| `Ctrl+Shift+N` | Nueva carpeta |
-| `F2` | Renombrar elemento seleccionado |
-| `Ctrl+C` / `X` / `V` / `D` | Copiar / Cortar / Pegar / Duplicar |
-| `Supr` / `Ctrl+Backspace` | Trasladar a la papelera |
-| `Ctrl+Shift+.` | Mostrar u ocultar archivos ocultos |
-| `Ctrl+F` | Buscar en la carpeta actual |
-| `Alt+←` / `Alt+→` / `Alt+↑` | Atrás / Adelante / Carpeta superior |
+| `Ctrl+1` / `2` / `3` / `4` | Switch view (Icons / List / Columns / Gallery) |
+| `Space` | Quick Look preview |
+| `Ctrl+I` | Get Info |
+| `Ctrl+T` / `Ctrl+W` | New tab / Close tab |
+| `Ctrl+Shift+N` | New folder |
+| `F2` | Rename selected item |
+| `Ctrl+C` / `X` / `V` / `D` | Copy / Cut / Paste / Duplicate |
+| `Del` / `Ctrl+Backspace` | Move to Trash |
+| `Ctrl+Shift+.` | Toggle hidden files |
+| `Ctrl+F` | Search in current folder |
+| `Alt+←` / `Alt+→` / `Alt+↑` | Back / Forward / Parent folder |
 
-## Desarrollo y empaquetado
+## Development & Packaging
 
 ```powershell
 pnpm install
 pnpm start
 ```
 
-Para generar los ejecutables de Windows (`Finder-Portable-*.exe` y `Finder-Setup-*.exe` en `release/`):
+To package standalone Windows executables (`Finder-Portable-*.exe` and `Finder-Setup-*.exe` in `release/`):
 
 ```powershell
 pnpm run pack:exe
 ```
 
-## Arquitectura
+## Architecture
 
-- `electron/main.ts`: ventana frameless con Acrylic, IPC y watcher `fs.watch`.
-- `electron/fsService.ts`: acceso al sistema de archivos de Windows, unidades, búsqueda, operaciones CRUD, miniaturas y metadatos locales.
-- `electron/preload.ts`: bridge tipado (`window.finder`) con `contextIsolation`.
-- `src/store/useFinderStore.ts`: estado global (pestañas, historial, selección, portapapeles, vistas, orden y etiquetas).
-- `src/components/`: `Sidebar`, `TitleToolbar`, `PathBar`, `StatusBar`, `ContextMenu`, `QuickLookModal`, `InfoModal`, `FileIcon` y vistas `IconView`, `ListView`, `ColumnView`, `GalleryView`.
+- `electron/main.ts`: frameless Acrylic window, IPC handlers, and `fs.watch` directory watcher.
+- `electron/fsService.ts`: Windows filesystem layer, drives, recursive search, CRUD operations, thumbnails, and local metadata store.
+- `electron/preload.ts`: typed `window.finder` IPC bridge with `contextIsolation`.
+- `src/i18n/index.ts`: lightweight localization (`en` default / system locale detection + `es`).
+- `src/store/useFinderStore.ts`: centralized state (tabs, history, selection, clipboard, views, sorting, tags, and language).
+- `src/components/`: `Sidebar`, `TitleToolbar`, `PathBar`, `StatusBar`, `ContextMenu`, `QuickLookModal`, `InfoModal`, `FileIcon`, and views (`IconView`, `ListView`, `ColumnView`, `GalleryView`).

@@ -1,8 +1,10 @@
 import React from 'react';
-import { useFinderStore, useVisibleEntries } from '../store/useFinderStore';
+import { useFinderStore, useT, useVisibleEntries } from '../store/useFinderStore';
 import { formatBytes } from '../utils/format';
 
 export const StatusBar: React.FC = () => {
+  const t = useT();
+  const lang = useFinderStore((s) => s.resolvedLang);
   const activeTab = useFinderStore((s) => s.getActiveTab());
   const visibleEntries = useVisibleEntries();
   const viewMode = useFinderStore((s) => s.viewMode);
@@ -12,13 +14,9 @@ export const StatusBar: React.FC = () => {
   const total = visibleEntries.length;
   const selected = activeTab.selectedPaths.length;
 
-  const countText =
-    selected > 0
-      ? `${selected} de ${total} seleccionado${selected === 1 ? '' : 's'}`
-      : `${total} elemento${total === 1 ? '' : 's'}`;
-
+  const countText = selected > 0 ? t.selectedCount(selected, total) : t.itemsCount(total);
   const freeText =
-    activeTab.freeBytes !== null ? `, ${formatBytes(activeTab.freeBytes)} disponibles` : '';
+    activeTab.freeBytes !== null ? t.availableSpace(formatBytes(activeTab.freeBytes, false, lang)) : '';
 
   return (
     <footer className="finder-statusbar">
@@ -28,7 +26,7 @@ export const StatusBar: React.FC = () => {
       </span>
 
       {viewMode === 'icons' && (
-        <div className="statusbar-slider" title="Tamaño de iconos">
+        <div className="statusbar-slider" title={t.iconSize}>
           <input
             type="range"
             min={44}

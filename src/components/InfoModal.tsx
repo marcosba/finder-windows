@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { ItemInfo } from '../types';
-import { useFinderStore } from '../store/useFinderStore';
-import { TAG_DEFS, formatBytes, formatDate } from '../utils/format';
+import { useFinderStore, useT } from '../store/useFinderStore';
+import { TAG_COLORS, TAG_HEX, formatBytes, formatDate } from '../utils/format';
 import { FileIcon } from './FileIcon';
 
 export const InfoModal: React.FC = () => {
+  const t = useT();
+  const lang = useFinderStore((s) => s.resolvedLang);
   const infoPath = useFinderStore((s) => s.infoPath);
   const openInfo = useFinderStore((s) => s.openInfo);
   const toggleTag = useFinderStore((s) => s.toggleTag);
@@ -39,17 +41,17 @@ export const InfoModal: React.FC = () => {
     <div className="modal-backdrop" onClick={() => openInfo(null)}>
       <div className="info-window" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <button className="toolbar-btn" onClick={() => openInfo(null)} title="Cerrar">
+          <button className="toolbar-btn" onClick={() => openInfo(null)} title={t.close}>
             <X size={15} />
           </button>
-          <span className="modal-title">Información: {info?.name ?? '…'}</span>
+          <span className="modal-title">{t.infoPrefix}: {info?.name ?? '…'}</span>
           <span style={{ width: 28 }} />
         </div>
 
         <div className="info-body">
           {!info ? (
             <div style={{ color: 'var(--text-tertiary)', textAlign: 'center', padding: 20 }}>
-              Calculando…
+              {t.calculating}
             </div>
           ) : (
             <>
@@ -60,57 +62,57 @@ export const InfoModal: React.FC = () => {
                     {info.name}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                    {formatBytes(info.computedSize ?? info.size)}
+                    {formatBytes(info.computedSize ?? info.size, false, lang)}
                   </div>
                 </div>
               </div>
 
               <div>
-                <div className="info-section-title">General</div>
+                <div className="info-section-title">{t.general}</div>
                 <div className="inspector-meta" style={{ borderTop: 'none', paddingTop: 0, maxWidth: 'none' }}>
                   <div className="inspector-row">
-                    <span className="inspector-key">Clase</span>
+                    <span className="inspector-key">{t.kind}</span>
                     <span className="inspector-val">{info.kind}</span>
                   </div>
                   <div className="inspector-row">
-                    <span className="inspector-key">Tamaño</span>
+                    <span className="inspector-key">{t.size}</span>
                     <span className="inspector-val">
-                      {formatBytes(info.computedSize ?? info.size)}
+                      {formatBytes(info.computedSize ?? info.size, false, lang)}
                       {info.isDirectory && info.folderItemCount !== undefined
-                        ? ` (${info.folderItemCount} elem.)`
+                        ? ` (${t.folderItems(info.folderItemCount)})`
                         : ''}
                     </span>
                   </div>
                   <div className="inspector-row">
-                    <span className="inspector-key">Ubicación</span>
+                    <span className="inspector-key">{t.where}</span>
                     <span className="inspector-val" title={info.parentPath}>
                       {info.parentPath}
                     </span>
                   </div>
                   <div className="inspector-row">
-                    <span className="inspector-key">Creado</span>
-                    <span className="inspector-val">{formatDate(info.birthtimeMs)}</span>
+                    <span className="inspector-key">{t.created}</span>
+                    <span className="inspector-val">{formatDate(info.birthtimeMs, lang)}</span>
                   </div>
                   <div className="inspector-row">
-                    <span className="inspector-key">Modificado</span>
-                    <span className="inspector-val">{formatDate(info.mtimeMs)}</span>
+                    <span className="inspector-key">{t.modified}</span>
+                    <span className="inspector-val">{formatDate(info.mtimeMs, lang)}</span>
                   </div>
                 </div>
               </div>
 
               <div>
-                <div className="info-section-title">Etiquetas</div>
+                <div className="info-section-title">{t.tags}</div>
                 <div className="context-tags-row" style={{ padding: '4px 0' }}>
-                  {TAG_DEFS.map((t) => {
-                    const active = info.tags.includes(t.color);
+                  {TAG_COLORS.map((color) => {
+                    const active = info.tags.includes(color);
                     return (
                       <button
-                        key={t.color}
+                        key={color}
                         className={`context-tag-btn${active ? ' active' : ''}`}
-                        style={{ background: t.hex, width: 20, height: 20 }}
-                        title={t.label}
+                        style={{ background: TAG_HEX[color], width: 20, height: 20 }}
+                        title={t.tagNames[color]}
                         onClick={async () => {
-                          await toggleTag([info.path], t.color);
+                          await toggleTag([info.path], color);
                           loadInfo(info.path);
                         }}
                       />
@@ -125,14 +127,14 @@ export const InfoModal: React.FC = () => {
                   style={{ flex: 1 }}
                   onClick={() => window.finder.openItem(info.path)}
                 >
-                  Abrir
+                  {t.open}
                 </button>
                 <button
                   className="toolbar-btn"
                   style={{ flex: 1, border: '1px solid var(--border-strong)' }}
                   onClick={() => window.finder.showInExplorer(info.path)}
                 >
-                  Explorador
+                  {t.explorer}
                 </button>
               </div>
             </>

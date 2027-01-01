@@ -10,6 +10,7 @@ import type {
 } from './types';
 
 const api = {
+  setLanguage: (lang: 'en' | 'es'): Promise<void> => ipcRenderer.invoke('app:setLanguage', lang),
   getSpecialFolders: (): Promise<SpecialFolders> => ipcRenderer.invoke('fs:getSpecialFolders'),
   getDrives: (): Promise<DriveInfo[]> => ipcRenderer.invoke('fs:getDrives'),
   listDirectory: (dirPath: string, showHidden: boolean): Promise<DirectoryListing> =>

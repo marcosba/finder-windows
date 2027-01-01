@@ -85,6 +85,7 @@ export interface ContextMenuState {
 }
 
 export interface FinderApi {
+  setLanguage: (lang: 'en' | 'es') => Promise<void>;
   getSpecialFolders: () => Promise<SpecialFolders>;
   getDrives: () => Promise<DriveInfo[]>;
   listDirectory: (dirPath: string, showHidden: boolean) => Promise<DirectoryListing>;

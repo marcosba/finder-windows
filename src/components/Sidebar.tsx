@@ -17,10 +17,11 @@ import {
   Video,
   X
 } from 'lucide-react';
-import { useFinderStore } from '../store/useFinderStore';
-import { TAG_DEFS, normalizeKey } from '../utils/format';
+import { useFinderStore, useT } from '../store/useFinderStore';
+import { TAG_COLORS, TAG_HEX, normalizeKey } from '../utils/format';
 
 export const Sidebar: React.FC = () => {
+  const t = useT();
   const specialFolders = useFinderStore((s) => s.specialFolders);
   const drives = useFinderStore((s) => s.drives);
   const pinnedFavorites = useFinderStore((s) => s.pinnedFavorites);
@@ -70,14 +71,14 @@ export const Sidebar: React.FC = () => {
 
   const favorites = specialFolders
     ? [
-        { label: 'Recientes', path: 'finder://recents', icon: <Clock size={15} /> },
-        { label: 'Escritorio', path: specialFolders.desktop, icon: <Monitor size={15} /> },
-        { label: 'Documentos', path: specialFolders.documents, icon: <FileText size={15} /> },
-        { label: 'Descargas', path: specialFolders.downloads, icon: <Download size={15} /> },
-        { label: 'Inicio', path: specialFolders.home, icon: <Home size={15} /> },
-        { label: 'Imágenes', path: specialFolders.pictures, icon: <Image size={15} /> },
-        { label: 'Música', path: specialFolders.music, icon: <Music size={15} /> },
-        { label: 'Videos', path: specialFolders.videos, icon: <Video size={15} /> }
+        { label: t.recents, path: 'finder://recents', icon: <Clock size={15} /> },
+        { label: t.desktop, path: specialFolders.desktop, icon: <Monitor size={15} /> },
+        { label: t.documents, path: specialFolders.documents, icon: <FileText size={15} /> },
+        { label: t.downloads, path: specialFolders.downloads, icon: <Download size={15} /> },
+        { label: t.home, path: specialFolders.home, icon: <Home size={15} /> },
+        { label: t.pictures, path: specialFolders.pictures, icon: <Image size={15} /> },
+        { label: t.music, path: specialFolders.music, icon: <Music size={15} /> },
+        { label: t.videos, path: specialFolders.videos, icon: <Video size={15} /> }
       ]
     : [];
 
@@ -87,21 +88,21 @@ export const Sidebar: React.FC = () => {
         <div className="traffic-lights">
           <button
             className="traffic-btn traffic-close"
-            title="Cerrar"
+            title={t.close}
             onClick={() => window.finder.windowControl('close')}
           >
             <X />
           </button>
           <button
             className="traffic-btn traffic-min"
-            title="Minimizar"
+            title={t.minimize}
             onClick={() => window.finder.windowControl('minimize')}
           >
             <Minus />
           </button>
           <button
             className="traffic-btn traffic-max"
-            title="Maximizar"
+            title={t.maximize}
             onClick={() => window.finder.windowControl('maximize')}
           >
             <Plus />
@@ -110,10 +111,10 @@ export const Sidebar: React.FC = () => {
       </div>
 
       <div className="sidebar-scroll">
-        {/* FAVORITOS */}
+        {/* FAVORITES */}
         <div className="sidebar-section">
           <div className="sidebar-section-header" onClick={() => setOpenFav((v) => !v)}>
-            <span>Favoritos</span>
+            <span>{t.favorites}</span>
             {openFav ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </div>
           {openFav && (
@@ -158,7 +159,7 @@ export const Sidebar: React.FC = () => {
                     }}
                     onDragLeave={() => setDragTarget(null)}
                     onDrop={(e) => handleDropOnTarget(folderPath, e)}
-                    title={`${folderPath} (clic derecho para quitar)`}
+                    title={`${folderPath} (${t.rightClickToRemove})`}
                   >
                     <span className="sidebar-item-icon">
                       <Folder size={15} />
@@ -171,10 +172,10 @@ export const Sidebar: React.FC = () => {
           )}
         </div>
 
-        {/* UBICACIONES */}
+        {/* LOCATIONS */}
         <div className="sidebar-section">
           <div className="sidebar-section-header" onClick={() => setOpenLoc((v) => !v)}>
-            <span>Ubicaciones</span>
+            <span>{t.locations}</span>
             {openLoc ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </div>
           {openLoc && (
@@ -187,7 +188,7 @@ export const Sidebar: React.FC = () => {
                   <Laptop size={15} />
                 </span>
                 <span className="sidebar-item-label">
-                  {specialFolders?.computerName || 'Este equipo'}
+                  {specialFolders?.computerName || t.thisComputer}
                 </span>
               </div>
 
@@ -219,25 +220,25 @@ export const Sidebar: React.FC = () => {
           )}
         </div>
 
-        {/* ETIQUETAS */}
+        {/* TAGS */}
         <div className="sidebar-section">
           <div className="sidebar-section-header" onClick={() => setOpenTags((v) => !v)}>
-            <span>Etiquetas</span>
+            <span>{t.tags}</span>
             {openTags ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </div>
           {openTags && (
             <div>
-              {TAG_DEFS.map((t) => {
-                const tagPath = `finder://tag/${t.color}`;
+              {TAG_COLORS.map((color) => {
+                const tagPath = `finder://tag/${color}`;
                 const isActive = activeKey === tagPath;
                 return (
                   <div
-                    key={t.color}
+                    key={color}
                     className={`sidebar-item${isActive ? ' active' : ''}`}
                     onClick={() => navigate(tagPath)}
                   >
-                    <span className="tag-dot" style={{ background: t.hex }} />
-                    <span className="sidebar-item-label">{t.label}</span>
+                    <span className="tag-dot" style={{ background: TAG_HEX[color] }} />
+                    <span className="sidebar-item-label">{t.tagNames[color]}</span>
                   </div>
                 );
               })}

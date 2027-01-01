@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { FolderOpen } from 'lucide-react';
-import { useFinderStore, useVisibleEntries } from './store/useFinderStore';
+import { useFinderStore, useT, useVisibleEntries } from './store/useFinderStore';
 import { Sidebar } from './components/Sidebar';
 import { TitleToolbar } from './components/TitleToolbar';
 import { PathBar } from './components/PathBar';
@@ -23,6 +23,8 @@ export const App: React.FC = () => {
   const showPathBar = useFinderStore((s) => s.showPathBar);
   const showStatusBar = useFinderStore((s) => s.showStatusBar);
   const theme = useFinderStore((s) => s.theme);
+  const resolvedLang = useFinderStore((s) => s.resolvedLang);
+  const t = useT();
   const toast = useFinderStore((s) => s.toast);
   const setSearchQuery = useFinderStore((s) => s.setSearchQuery);
 
@@ -31,6 +33,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = resolvedLang;
+  }, [resolvedLang]);
 
   useEffect(() => {
     init();
@@ -170,7 +176,7 @@ export const App: React.FC = () => {
       );
     }
     if (activeTab.loading && visibleEntries.length === 0) {
-      return <div className="empty-state">Cargando…</div>;
+      return <div className="empty-state">{t.loading}</div>;
     }
     if (visibleEntries.length === 0) {
       return (
@@ -186,8 +192,8 @@ export const App: React.FC = () => {
           <FolderOpen size={36} strokeWidth={1.4} />
           <div>
             {activeTab.searchQuery.trim()
-              ? `Sin resultados para "${activeTab.searchQuery}"`
-              : 'Esta carpeta está vacía'}
+              ? t.noSearchResults(activeTab.searchQuery)
+              : t.emptyFolder}
           </div>
         </div>
       );
@@ -211,11 +217,11 @@ export const App: React.FC = () => {
             <div className="search-banner">
               <span>
                 {activeTab.searching
-                  ? `Buscando "${activeTab.searchQuery}" en ${activeTab.title}…`
-                  : `${visibleEntries.length} resultado${visibleEntries.length === 1 ? '' : 's'} para "${activeTab.searchQuery}" en ${activeTab.title}`}
+                  ? t.searchingIn(activeTab.searchQuery, activeTab.title)
+                  : t.searchResultsIn(visibleEntries.length, activeTab.searchQuery, activeTab.title)}
               </span>
               <button className="toolbar-btn" style={{ height: 22, fontSize: 11.5 }} onClick={() => setSearchQuery('')}>
-                Cerrar búsqueda
+                {t.closeSearch}
               </button>
             </div>
           )}

@@ -12,10 +12,21 @@ import type {
   ViewMode
 } from '../types';
 import { getParentPath, sortEntries } from '../utils/format';
+import { getStrings, resolveLang, type Lang, type LangPref, type Strings } from '../i18n';
 
 let tabCounter = 1;
 
-function createEmptyTab(path: string, title = 'Cargando…'): TabState {
+function getInitialLangPref(): LangPref {
+  try {
+    const saved = localStorage.getItem('finder-lang');
+    if (saved === 'auto' || saved === 'en' || saved === 'es') return saved;
+  } catch {
+    // ignore
+  }
+  return 'auto';
+}
+
+function createEmptyTab(path: string, title = 'Loading…'): TabState {
   return {
     id: `tab-${tabCounter++}`,
     path,
@@ -50,6 +61,8 @@ interface FinderStore {
   showStatusBar: boolean;
   showSidebar: boolean;
   theme: 'light' | 'dark';
+  language: LangPref;
+  resolvedLang: Lang;
 
   clipboard: { mode: 'copy' | 'cut'; paths: string[] } | null;
   renamingPath: string | null;
@@ -102,6 +115,7 @@ interface FinderStore {
   toggleStatusBar: () => void;
   toggleSidebar: () => void;
   toggleTheme: () => void;
+  setLanguage: (pref: LangPref) => Promise<void>;
 
   openQuickLook: (path?: string | null) => void;
   openInfo: (path?: string | null) => void;
@@ -149,11 +163,14 @@ export const useFinderStore = create<FinderStore>((set, get) => {
     }
   };
 
+  const initialLangPref = getInitialLangPref();
+  const initialResolvedLang = resolveLang(initialLangPref);
+
   return {
     specialFolders: null,
     drives: [],
     pinnedFavorites: [],
-    tabs: [createEmptyTab('finder://recents', 'Recientes')],
+    tabs: [createEmptyTab('finder://recents', getStrings(initialResolvedLang).recents)],
     activeTabId: 'tab-1',
 
     viewMode: 'list',
@@ -166,6 +183,8 @@ export const useFinderStore = create<FinderStore>((set, get) => {
     showStatusBar: true,
     showSidebar: true,
     theme: getInitialTheme(),
+    language: initialLangPref,
+    resolvedLang: initialResolvedLang,
 
     clipboard: null,
     renamingPath: null,
@@ -175,13 +194,18 @@ export const useFinderStore = create<FinderStore>((set, get) => {
     toast: null,
 
     init: async () => {
+      const lang = get().resolvedLang;
+      await window.finder.setLanguage(lang);
       const [sf, drives, pinned] = await Promise.all([
         window.finder.getSpecialFolders(),
         window.finder.getDrives(),
         window.finder.getPinnedFavorites()
       ]);
       const initialPath = sf.home;
-      const firstTab = createEmptyTab(initialPath, sf.home.split('\\').pop() || 'Inicio');
+      const firstTab = createEmptyTab(
+        initialPath,
+        sf.home.split('\\').pop() || getStrings(lang).home
+      );
       set({
         specialFolders: sf,
         drives,
@@ -200,7 +224,7 @@ export const useFinderStore = create<FinderStore>((set, get) => {
     getVisibleEntries: () => {
       const tab = get().getActiveTab();
       const raw = tab.searchQuery.trim() && tab.searchResults !== null ? tab.searchResults : tab.entries;
-      return sortEntries(raw, get().sortBy, get().sortDir, get().foldersFirst);
+      return sortEntries(raw, get().sortBy, get().sortDir, get().foldersFirst, get().resolvedLang);
     },
 
     navigate: async (dirPath, pushHistory = true, tabId) => {
@@ -366,27 +390,28 @@ export const useFinderStore = create<FinderStore>((set, get) => {
         await get().navigate(entry.path);
       } else {
         const err = await window.finder.openItem(entry.path);
-        if (err) get().showToast(`No se pudo abrir "${entry.name}": ${err}`);
+        if (err) get().showToast(getStrings(get().resolvedLang).cannotOpen(entry.name, err));
       }
     },
 
     createNewFolder: async () => {
       const tab = get().getActiveTab();
+      const t = getStrings(get().resolvedLang);
       if (tab.path.startsWith('finder://')) {
-        get().showToast('No se puede crear una carpeta en esta ubicación.');
+        get().showToast(t.cannotCreateFolderHere);
         return;
       }
       try {
         const created = await window.finder.createFolder(tab.path);
         await loadTabDir(tab.id, tab.path);
-        updateTab(tab.id, (t) => ({
-          ...t,
+        updateTab(tab.id, (cur) => ({
+          ...cur,
           selectedPaths: [created],
           lastSelectedPath: created
         }));
         set({ renamingPath: created });
       } catch (err) {
-        get().showToast(err instanceof Error ? err.message : 'Error al crear carpeta');
+        get().showToast(err instanceof Error ? err.message : t.errorCreateFolder);
       }
     },
 
@@ -399,17 +424,18 @@ export const useFinderStore = create<FinderStore>((set, get) => {
 
     commitRename: async (oldPath, newName) => {
       set({ renamingPath: null });
+      const t = getStrings(get().resolvedLang);
       try {
         const renamed = await window.finder.renameItem(oldPath, newName);
         const tab = get().getActiveTab();
         await loadTabDir(tab.id, tab.path);
-        updateTab(tab.id, (t) => ({
-          ...t,
+        updateTab(tab.id, (cur) => ({
+          ...cur,
           selectedPaths: [renamed],
           lastSelectedPath: renamed
         }));
       } catch (err) {
-        get().showToast(err instanceof Error ? err.message : 'No se pudo renombrar');
+        get().showToast(err instanceof Error ? err.message : t.errorRename);
       }
     },
 
@@ -419,20 +445,21 @@ export const useFinderStore = create<FinderStore>((set, get) => {
       const sel = paths ?? get().getActiveTab().selectedPaths;
       if (!sel.length) return;
       set({ clipboard: { mode: 'copy', paths: sel } });
-      get().showToast(sel.length === 1 ? '1 elemento copiado' : `${sel.length} elementos copiados`);
+      get().showToast(getStrings(get().resolvedLang).copiedItems(sel.length));
     },
 
     cutSelection: (paths) => {
       const sel = paths ?? get().getActiveTab().selectedPaths;
       if (!sel.length) return;
       set({ clipboard: { mode: 'cut', paths: sel } });
-      get().showToast(sel.length === 1 ? '1 elemento listo para mover' : `${sel.length} elementos listos para mover`);
+      get().showToast(getStrings(get().resolvedLang).cutItems(sel.length));
     },
 
     pasteHere: async (destDir) => {
       const { clipboard } = get();
       const tab = get().getActiveTab();
       const target = destDir ?? tab.path;
+      const t = getStrings(get().resolvedLang);
       if (!clipboard || !clipboard.paths.length || target.startsWith('finder://')) return;
       try {
         const result =
@@ -442,50 +469,53 @@ export const useFinderStore = create<FinderStore>((set, get) => {
         if (clipboard.mode === 'cut') set({ clipboard: null });
         await loadTabDir(tab.id, tab.path);
         if (result.length) {
-          updateTab(tab.id, (t) => ({ ...t, selectedPaths: result, lastSelectedPath: result[0] }));
+          updateTab(tab.id, (cur) => ({ ...cur, selectedPaths: result, lastSelectedPath: result[0] }));
         }
       } catch (err) {
-        get().showToast(err instanceof Error ? err.message : 'Error al pegar');
+        get().showToast(err instanceof Error ? err.message : t.errorPaste);
       }
     },
 
     duplicateSelection: async (paths) => {
       const sel = paths ?? get().getActiveTab().selectedPaths;
       if (!sel.length) return;
+      const t = getStrings(get().resolvedLang);
       try {
         const created = await window.finder.duplicateItems(sel);
         const tab = get().getActiveTab();
         await loadTabDir(tab.id, tab.path);
-        updateTab(tab.id, (t) => ({ ...t, selectedPaths: created, lastSelectedPath: created[0] ?? null }));
+        updateTab(tab.id, (cur) => ({ ...cur, selectedPaths: created, lastSelectedPath: created[0] ?? null }));
       } catch (err) {
-        get().showToast(err instanceof Error ? err.message : 'Error al duplicar');
+        get().showToast(err instanceof Error ? err.message : t.errorDuplicate);
       }
     },
 
     trashSelection: async (paths) => {
       const sel = paths ?? get().getActiveTab().selectedPaths;
       if (!sel.length) return;
+      const t = getStrings(get().resolvedLang);
       try {
         await window.finder.trashItems(sel);
         const tab = get().getActiveTab();
         await loadTabDir(tab.id, tab.path);
-        updateTab(tab.id, (t) => ({ ...t, selectedPaths: [], lastSelectedPath: null }));
+        updateTab(tab.id, (cur) => ({ ...cur, selectedPaths: [], lastSelectedPath: null }));
         if (get().quickLookPath && sel.includes(get().quickLookPath!)) {
           set({ quickLookPath: null });
         }
       } catch (err) {
-        get().showToast(err instanceof Error ? err.message : 'Error al trasladar a la papelera');
+        get().showToast(err instanceof Error ? err.message : t.errorTrash);
       }
     },
 
     movePaths: async (sources, destDir) => {
       if (!sources.length || destDir.startsWith('finder://')) return;
+      const t = getStrings(get().resolvedLang);
       try {
         await window.finder.moveItems(sources, destDir);
         const tab = get().getActiveTab();
         await loadTabDir(tab.id, tab.path);
       } catch (err) {
-        get().showToast(err instanceof Error ? err.message : 'Error al mover elementos');
+        get().showToast(err instanceof Error ? err.message : t.errorMove);
       }
     },
 
@@ -554,6 +584,20 @@ export const useFinderStore = create<FinderStore>((set, get) => {
         return { theme: next };
       }),
 
+    setLanguage: async (pref) => {
+      const resolved = resolveLang(pref);
+      try {
+        localStorage.setItem('finder-lang', pref);
+      } catch {
+        // ignore
+      }
+      set({ language: pref, resolvedLang: resolved });
+      await window.finder.setLanguage(resolved);
+      const sf = await window.finder.getSpecialFolders();
+      set({ specialFolders: sf });
+      await get().refresh();
+    },
+
     openQuickLook: (p) => {
       if (p === null) {
         set({ quickLookPath: null });
@@ -583,18 +627,24 @@ export const useFinderStore = create<FinderStore>((set, get) => {
   };
 });
 
+export function useT(): Strings {
+  const lang = useFinderStore((s) => s.resolvedLang);
+  return getStrings(lang);
+}
+
 export function useVisibleEntries(): FileEntry[] {
   const activeTab = useFinderStore((s) => s.getActiveTab());
   const sortBy = useFinderStore((s) => s.sortBy);
   const sortDir = useFinderStore((s) => s.sortDir);
   const foldersFirst = useFinderStore((s) => s.foldersFirst);
+  const lang = useFinderStore((s) => s.resolvedLang);
 
   return useMemo(() => {
     const raw =
       activeTab.searchQuery.trim() && activeTab.searchResults !== null
         ? activeTab.searchResults
         : activeTab.entries;
-    return sortEntries(raw, sortBy, sortDir, foldersFirst);
-  }, [activeTab.entries, activeTab.searchQuery, activeTab.searchResults, sortBy, sortDir, foldersFirst]);
+    return sortEntries(raw, sortBy, sortDir, foldersFirst, lang);
+  }, [activeTab.entries, activeTab.searchQuery, activeTab.searchResults, sortBy, sortDir, foldersFirst, lang]);
 }
 

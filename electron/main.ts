@@ -94,6 +94,7 @@ function createWindow() {
 }
 
 function registerIpc() {
+  ipcMain.handle('app:setLanguage', (_e, lang: 'en' | 'es') => fsService.setLocale(lang));
   ipcMain.handle('fs:getSpecialFolders', () => fsService.getSpecialFolders());
   ipcMain.handle('fs:getDrives', () => fsService.getDrives());
   ipcMain.handle('fs:listDirectory', (_e, dirPath: string, showHidden: boolean) =>
@@ -146,6 +147,7 @@ function registerIpc() {
 }
 
 app.whenReady().then(() => {
+  fsService.initSystemLocale();
   registerIpc();
   createWindow();
 
