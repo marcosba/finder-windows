@@ -1,0 +1,5 @@
+verifyDepsBeforeRun: false
+allowBuilds:
+  electron: false
+  esbuild: true
+  electron-winstaller: false

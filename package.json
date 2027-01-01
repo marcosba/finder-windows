@@ -1,0 +1,74 @@
+{
+  "name": "finder-windows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "macOS Finder replica for Windows",
+  "author": "Marcos Barrós",
+  "license": "MIT",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build:electron": "tsc -p tsconfig.node.json",
+    "build:renderer": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "pnpm run build:electron && pnpm run build:renderer",
+    "start": "pnpm run build && electron .",
+    "pack:exe": "pnpm run build && electron-builder --win"
+  },
+  "build": {
+    "appId": "com.finder.windows",
+    "productName": "Finder",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Finder-Portable-${version}.exe"
+    },
+    "nsis": {
+      "artifactName": "Finder-Setup-${version}.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^35.2.1",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.3"
+  }
+}
