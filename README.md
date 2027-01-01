@@ -2,6 +2,8 @@
 
 Explorador de archivos para Windows diseñado para replicar visual y funcionalmente a **Finder de macOS**, construido con **Electron, React, TypeScript y Vite**.
 
+![Finder para Windows](docs/screenshot.png)
+
 ## Características
 
 - **Interfaz fiel a macOS Finder**: barra lateral translúcida (efecto Acrylic de Windows 11), controles de ventana semáforo, barra de herramientas segmentada, pestañas (`Ctrl+T` / `Ctrl+W`), barra de ruta interactiva, barra de estado con espacio disponible y soporte de tema **Claro / Oscuro**.
